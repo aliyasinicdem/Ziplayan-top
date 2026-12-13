@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#b9efff">\n<link rel="manifest" href="./manifest.webmanifest">\n<link rel="icon" href="./icon-192.png">
+<title>Zıplayan Top</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9efff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation;color:#17324d}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+header{width:min(94vw,520px);display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+h1{font-size:clamp(19px,5vw,26px);margin:0}.pill{background:white;border-radius:20px;padding:7px 11px;font-weight:800;box-shadow:0 3px 0 #b1dce9;white-space:nowrap}
+canvas{width:min(94vw,520px);height:min(68vh,430px);border:3px solid white;border-radius:22px;background:#d9f7ff;box-shadow:0 8px 24px #3b829c33;display:block}
+#help{font-weight:700;margin:10px 0;color:#28516c;text-align:center;font-size:14px}
+button{border:0;border-radius:18px;background:#ffca55;color:#573b08;font-weight:900;font-size:18px;padding:13px 26px;box-shadow:0 5px 0 #d99b2c;min-width:180px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #d99b2c}
+#shade{position:fixed;inset:0;background:#15344a55;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:min(88vw,360px);padding:25px 22px;background:white;border-radius:26px;text-align:center;box-shadow:0 12px 40px #17445a44}
+.card h2{font-size:27px;margin:0 0 7px}.card p{line-height:1.5;color:#42647a}
+.card button{background:#ffca55;color:#573b08}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1>☀️ Zıplayan Top</h1>
+<div class="pill">⭐ Puan: <span id="score">0</span></div>
+<div class="pill">❤️ Can: <span id="lives">3</span></div>
+</header>
+<canvas id="game" width="520" height="430" aria-label="Zıplayan Top oyunu"></canvas>
+<div id="help">Zıplamak için ekrana dokun!</div>
+<button id="tap">ZIPLA!</button>
+</div>
+<div id="shade"><div class="card">
+<h2 id="heading">🔵 Haydi başlayalım!</h2>
+<p id="message">Topu zıplat, yıldızları topla ve engellerden kaç. Oynaması çok kolay!</p>
+<button id="go">OYUNA BAŞLA</button>
+</div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=520,H=430,zemin=350;
+const puanYazi=document.getElementById('score'),canYazi=document.getElementById('lives');
+const perde=document.getElementById('shade'),baslik=document.getElementById('heading'),mesaj=document.getElementById('message'),basla=document.getElementById('go');
+let top,engeller,yildizlar,puan,can,adim,hiz,oyunda,bitti,koruma=0;
+function yeniOyun(){top={x:95,y:zemin-19,r:19,vy:0};engeller=[];yildizlar=[];puan=0;can=3;adim=0;hiz=3.1;oyunda=true;bitti=false;koruma=0;puanYazi.textContent='0';canYazi.textContent='3';perde.classList.add('hide')}
+function zipla(){if(!oyunda){if(bitti)yeniOyun();return}if(top.y>=zemin-top.r-1)top.vy=-11.5}
+function bitir(){oyunda=false;bitti=true;baslik.textContent='Aferin! 🌟';mesaj.innerHTML=`Topladığın yıldız: <b>${puan}</b><br>Bir kez daha oynamak ister misin?`;basla.textContent='TEKRAR OYNA';perde.classList.remove('hide')}
+function ciz(){
+ctx.clearRect(0,0,W,H);let gokyuzu=ctx.createLinearGradient(0,0,0,H);gokyuzu.addColorStop(0,'#9ce8ff');gokyuzu.addColorStop(1,'#e5fbff');ctx.fillStyle=gokyuzu;ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#ffffffaa';for(let i=0;i<4;i++){let xx=(i*155-adim*.18)%(W+100);if(xx< -60)xx+=W+100;let yy=55+(i%2)*55;ctx.beginPath();ctx.arc(xx,yy,18,0,7);ctx.arc(xx+19,yy-7,22,0,7);ctx.arc(xx+42,yy,17,0,7);ctx.fill()}
+ctx.fillStyle='#9de6a6';ctx.fillRect(0,zemin,W,H-zemin);ctx.fillStyle='#58c978';ctx.fillRect(0,zemin,W,8);
+yildizlar.forEach(y=>{ctx.fillStyle='#ffbd35';ctx.beginPath();ctx.arc(y.x,y.y,10,0,7);ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(y.x-3,y.y-3,3,0,7);ctx.fill()});
+engeller.forEach(e=>{ctx.fillStyle='#ff8b70';ctx.beginPath();ctx.roundRect(e.x,e.y,e.w,e.h,10);ctx.fill();ctx.fillStyle='#ffd1a8';ctx.beginPath();ctx.arc(e.x+e.w/2,e.y+9,4,0,7);ctx.fill()});
+ctx.fillStyle='#0002';ctx.beginPath();ctx.ellipse(top.x,zemin+3,22,5,0,0,7);ctx.fill();
+let isik=ctx.createRadialGradient(top.x-7,top.y-9,2,top.x,top.y,24);isik.addColorStop(0,'#fff');isik.addColorStop(.35,'#7ee5ff');isik.addColorStop(1,'#2994e8');ctx.fillStyle=isik;ctx.beginPath();ctx.arc(top.x,top.y,top.r,0,7);ctx.fill();ctx.fillStyle='#164d7b';ctx.beginPath();ctx.arc(top.x+6,top.y-3,2.5,0,7);ctx.fill();
+}
+function dongu(){
+if(oyunda){adim++;top.vy+=.58;top.y+=top.vy;if(top.y>zemin-top.r){top.y=zemin-top.r;top.vy=0}
+if(adim===100||(adim>100&&adim%105===0))engeller.push({x:W+5,y:zemin-34,w:27,h:34});
+if(adim%145===0)yildizlar.push({x:W+5,y:zemin-75});
+engeller.forEach(e=>e.x-=hiz);yildizlar.forEach(y=>y.x-=hiz);engeller=engeller.filter(e=>e.x+e.w>0);yildizlar=yildizlar.filter(y=>y.x>-15);
+if(koruma>0)koruma--;
+engeller.forEach(e=>{if(koruma===0&&top.x+top.r-4>e.x&&top.x-top.r+4<e.x+e.w&&top.y+top.r-3>e.y){can--;canYazi.textContent=can;koruma=65;e.x=-100;if(can<=0)bitir()}});
+yildizlar.forEach(y=>{if(Math.hypot(top.x-y.x,top.y-y.y)<top.r+10){y.x=-100;puan++;puanYazi.textContent=puan}});
+if(adim%420===0)hiz=Math.min(4.2,hiz+.15);
+}
+ciz();requestAnimationFrame(dongu)}
+basla.addEventListener('click',()=>{baslik.textContent='🔵 Haydi başlayalım!';yeniOyun()});
+document.getElementById('tap').addEventListener('pointerdown',e=>{e.preventDefault();zipla()});
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();zipla()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();zipla()}});
+top={x:95,y:zemin-19,r:19,vy:0};engeller=[];yildizlar=[];puan=0;can=3;adim=0;hiz=3.1;oyunda=false;bitti=false;ciz();dongu();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
