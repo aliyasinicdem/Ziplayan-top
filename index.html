@@ -3,245 +3,256 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#073b50">
-<title>Zıplayan Top 2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Zıplayan Top Macera</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#073b50;color:white;
- font-family:Arial,sans-serif;text-align:center;
- user-select:none;touch-action:manipulation;
-}
-#app{max-width:550px;margin:auto;padding:14px}
-header{display:flex;justify-content:space-between;
- align-items:center;gap:6px;margin:12px 0}
-h1{font-size:21px;margin:0}
-.pill{background:#172b38;padding:12px;border-radius:25px;
- font-weight:bold;font-size:15px}
-canvas{width:100%;height:auto;border:5px solid #777;
- border-radius:28px;display:block;background:#a8eaff;
- touch-action:manipulation}
-#help{font-weight:bold;margin:14px}
-button{border:0;border-radius:20px;padding:17px 35px;
- background:#ffb52e;color:#543000;font-size:22px;
- font-weight:bold;box-shadow:0 5px #a65d00}
-button:active{transform:translateY(3px);box-shadow:none}
-#shade{position:fixed;inset:0;background:#001b28cc;
- display:flex;align-items:center;justify-content:center;padding:20px}
-.card{background:#fff;border-radius:25px;padding:27px 22px;
- color:#17384a;width:min(90vw,370px)}
+body{margin:0;background:#063b50;color:white;font-family:Arial;text-align:center;overflow:hidden}
+#app{max-width:550px;margin:auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:8px 0 12px}
+h2{font-size:19px;margin:0}
+.pill{background:#12364b;padding:10px;border-radius:22px;font-weight:bold;font-size:14px}
+canvas{width:100%;height:auto;border:5px solid #7797a0;border-radius:25px;background:#8ce6ff;display:block;touch-action:manipulation}
+#help{font-weight:bold;margin:12px}
+button{border:0;border-radius:22px;padding:17px 35px;background:#ffb52e;color:#543000;font-size:21px;font-weight:bold;box-shadow:0 5px #a65d00}
+button:active{transform:translateY(3px);box-shadow:0 2px #a65d00}
+#jump{width:75%;margin:8px}
+#shade{position:fixed;inset:0;background:#062d3cdd;display:none;align-items:center;justify-content:center}
+.card{width:min(88vw,360px);padding:25px 22px;background:#fff;color:#12384b;border-radius:25px}
 .card h2{font-size:27px;margin:0 0 10px}
 .card p{line-height:1.5}
-.card button{background:#ffc044;color:#573b08}
-.hide{display:none!important}
+.card button{background:#ffca55;color:#573b08}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-<h1>☀️ Zıplayan Top</h1>
+<h2>🌞 Zıplayan Top</h2>
 <div class="pill">⭐ <span id="score">0</span></div>
 <div class="pill">❤️ <span id="lives">3</span></div>
 </header>
-
-<canvas id="game" width="520" height="600"></canvas>
-<div id="help">Zıplamak için ekrana dokun!</div>
-<button id="tap">ZIPLA!</button>
-<p>🏆 Rekor: <span id="best">0</span></p>
+<canvas id="game" width="520" height="650"></canvas>
+<div id="help">Yıldızları topla, engellerden kaç!</div>
+<button id="jump">ZIPLA!</button>
 </div>
 
 <div id="shade">
 <div class="card">
-<h2 id="heading">🔵 Zıplayan Top!</h2>
-<p id="message">Engellerden kaç, yıldızları topla ve rekorunu kır!</p>
-<button id="go">OYUNA BAŞLA</button>
+<h2 id="result">Macera Başlıyor!</h2>
+<p id="message">Yıldızları topla ve engelleri aş!</p>
+<button id="start">OYNA!</button>
 </div>
 </div>
 
 <script>
-(()=>{
-const canvas=document.getElementById('game');
-const ctx=canvas.getContext('2d');
-const scoreText=document.getElementById('score');
-const livesText=document.getElementById('lives');
-const bestText=document.getElementById('best');
-const shade=document.getElementById('shade');
-const heading=document.getElementById('heading');
-const message=document.getElementById('message');
-const go=document.getElementById('go');
-
-let best=Number(localStorage.getItem('topRekor')||0);
-bestText.textContent=best;
-
-let player,obstacles,stars,score,lives,speed;
-let running=false,finished=false;
-let frame=0,lastTime=0,spawn=0;
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const W=520,H=650;
+let player,objects,score,lives,playing,frame,speed,ground,clouds;
+let last=0;
 
 function reset(){
- player={x:95,y:480,r:22,vy:0};
- obstacles=[];stars=[];
- score=0;lives=3;speed=3;
- frame=0;spawn=0;
- scoreText.textContent=0;
- livesText.textContent=3;
+ player={x:100,y:480,r:22,vy:0,on:false,shield:0};
+ objects=[];score=0;lives=3;frame=0;speed=3;
+ ground=540;clouds=[50,230,420];
+ updateUI();
 }
 
-function start(){
- reset();
- running=true;finished=false;
- shade.classList.add('hide');
- lastTime=0;
- requestAnimationFrame(loop);
+function updateUI(){
+ document.getElementById("score").textContent=score;
+ document.getElementById("lives").textContent=lives;
+}
+
+function startGame(){
+ reset();playing=true;
+ document.getElementById("shade").style.display="none";
 }
 
 function jump(){
- if(!running)return;
- if(player.y>=475)player.vy=-12;
+ if(!playing){
+ if(lives===0)startGame();
+ else if(frame===0)startGame();
+ return;
+ }
+ if(player.on){player.vy=-13.5;player.on=false}
+}
+
+document.getElementById("jump").onclick=jump;
+canvas.addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+document.getElementById("start").onclick=startGame;
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space"||e.code==="ArrowUp"){e.preventDefault();jump()}
+});
+
+function addObject(){
+ let r=Math.random();
+ if(r<.38){
+ objects.push({type:"spike",x:W+20,y:ground-35,w:38,h:35});
+ }else if(r<.63){
+ objects.push({type:"box",x:W+20,y:ground-45,w:42,h:45});
+ }else if(r<.80){
+ objects.push({type:"enemy",x:W+20,y:ground-30,w:34,h:30,phase:0});
+ }else{
+ objects.push({type:"star",x:W+20,y:ground-100-Math.random()*100,r:13});
+ }
+ if(Math.random()<.35){
+ objects.push({type:"star",x:W+110,y:ground-125,r:13});
+ }
+}
+
+function circle(x,y,r,color){
+ let g=ctx.createRadialGradient(x-r/3,y-r/3,2,x,y,r);
+ g.addColorStop(0,"#ffffff");g.addColorStop(.3,color);g.addColorStop(1,"#075b9e");
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+
+function background(){
+ let g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#43b9ff");g.addColorStop(1,"#d2f7ff");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#ffffffbb";
+ clouds.forEach((x,i)=>{
+ let y=95+(i%2)*95;
+ ctx.beginPath();ctx.arc(x,y,30,0,7);
+ ctx.arc(x+28,y-12,37,0,7);
+ ctx.arc(x+58,y,29,0,7);ctx.fill();
+ });
+ clouds=clouds.map(x=>x-speed*.25);
+ if(clouds[0]<-90)clouds[0]=W+30;
+ if(clouds[1]<-90)clouds[1]=W+30;
+ if(clouds[2]<-90)clouds[2]=W+30;
+ // distant hills
+ ctx.fillStyle="#72d68a";
+ ctx.beginPath();ctx.moveTo(0,480);
+ for(let x=0;x<=W;x+=30)ctx.lineTo(x,460+Math.sin(x*.025)*25);
+ ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ // ground
+ ctx.fillStyle="#55c96d";ctx.fillRect(0,ground,W,H-ground);
+ ctx.fillStyle="#299e4a";ctx.fillRect(0,ground,W,9);
+ ctx.fillStyle="#9a663c";
+ ctx.fillRect(0,ground+9,W,H-ground);
+ for(let x=0;x<W;x+=35){
+ ctx.fillStyle="#75452e";
+ ctx.fillRect(x+(frame*speed%35),ground+25,4,3);
+ }
+}
+
+function drawPlayer(){
+ let p=player;
+ ctx.fillStyle="#0003";
+ ctx.beginPath();ctx.ellipse(p.x,ground+5,25,8,0,0,7);ctx.fill();
+ circle(p.x,p.y,p.r,"#16baff");
+ ctx.fillStyle="#063c61";
+ ctx.beginPath();ctx.ellipse(p.x+7,p.y-4,3,6,0,0,7);ctx.fill();
+ ctx.fillStyle="white";
+ ctx.beginPath();ctx.arc(p.x-7,p.y-9,5,0,7);ctx.fill();
+ if(p.shield>0){
+ ctx.strokeStyle="#fff";ctx.lineWidth=4;
+ ctx.beginPath();ctx.arc(p.x,p.y,31,0,7);ctx.stroke();
+ }
+}
+
+function drawObject(o){
+ if(o.type==="spike"){
+ ctx.fillStyle="#e84c4c";
+ ctx.beginPath();ctx.moveTo(o.x,o.y+o.h);
+ ctx.lineTo(o.x+o.w/2,o.y);
+ ctx.lineTo(o.x+o.w,o.y+o.h);ctx.fill();
+ ctx.fillStyle="#ffaaaa";
+ ctx.beginPath();ctx.moveTo(o.x+o.w/2,o.y);
+ ctx.lineTo(o.x+o.w/2-5,o.y+o.h);ctx.lineTo(o.x+o.w/2+3,o.y+o.h);ctx.fill();
+ }else if(o.type==="box"){
+ ctx.fillStyle="#a96835";ctx.fillRect(o.x,o.y,o.w,o.h);
+ ctx.strokeStyle="#623c25";ctx.lineWidth=5;ctx.strokeRect(o.x,o.y,o.w,o.h);
+ ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(o.x+o.w,o.y+o.h);
+ ctx.moveTo(o.x+o.w,o.y);ctx.lineTo(o.x,o.y+o.h);ctx.stroke();
+ }else if(o.type==="enemy"){
+ o.phase+=.12;
+ ctx.fillStyle="#543c85";
+ ctx.beginPath();ctx.ellipse(o.x+17,o.y+16+Math.sin(o.phase)*3,18,14,0,0,7);ctx.fill();
+ ctx.fillStyle="white";
+ ctx.fillRect(o.x+7,o.y+8,7,9);ctx.fillRect(o.x+21,o.y+8,7,9);
+ ctx.fillStyle="#17152a";
+ ctx.fillRect(o.x+10,o.y+11,3,5);ctx.fillRect(o.x+24,o.y+11,3,5);
+ }else if(o.type==="star"){
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(frame*.035);
+ ctx.fillStyle="#ffb900";ctx.strokeStyle="#e58b00";ctx.lineWidth=3;
+ ctx.beginPath();
+ for(let i=0;i<10;i++){
+ let a=i*Math.PI/5-Math.PI/2;
+ let r=i%2?o.r*.43:o.r;
+ ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+ }
+ ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ }
+}
+
+function hit(o){
+ let p=player;
+ if(o.type==="star"){
+ let d=Math.hypot(p.x-(o.x),p.y-o.y);
+ return d<p.r+o.r;
+ }
+ return p.x+p.r>o.x+3&&p.x-p.r<o.x+o.w-3&&
+ p.y+p.r>o.y+3&&p.y-p.r<o.y+o.h-3;
+}
+
+function update(){
+ if(!playing)return;
+ frame++;
+ speed=Math.min(7,3+score*.015);
+ player.vy+=.58;
+ player.y+=player.vy;
+ if(player.y+player.r>=ground){
+ player.y=ground-player.r;player.vy=0;player.on=true;
+ }
+ if(player.shield>0)player.shield--;
+ if(frame%90===0)addObject();
+
+ objects.forEach(o=>{
+ o.x-=speed;
+ if(o.type==="enemy")o.y=ground-30;
+ if(hit(o)){
+ if(o.type==="star"){
+ score+=10;o.remove=true;
+ }else if(!o.remove){
+ if(player.shield===0){
+ lives--;player.shield=75;
+ if(lives<=0)endGame();
+ }
+ o.remove=true;
+ }
+ }
+ });
+ objects=objects.filter(o=>o.x>-80&&!o.remove);
+ updateUI();
 }
 
 function endGame(){
- running=false;finished=true;
- if(score>best){
- best=score;
- localStorage.setItem('topRekor',best);
- bestText.textContent=best;
- }
- heading.textContent='🌟 OYUN BİTTİ!';
- message.textContent='Puanın: '+score+' | Rekorun: '+best;
- go.textContent='TEKRAR OYNA';
- shade.classList.remove('hide');
-}
-
-function cloud(x,y){
- ctx.fillStyle='#ffffffaa';
- ctx.beginPath();
- ctx.arc(x,y,22,0,Math.PI*2);
- ctx.arc(x+22,y-12,27,0,Math.PI*2);
- ctx.arc(x+46,y,22,0,Math.PI*2);
- ctx.fill();
+ playing=false;
+ document.getElementById("result").textContent="Oyun Bitti!";
+ document.getElementById("message").textContent="Puanın: "+score+" ⭐ Yeniden deneyelim!";
+ document.getElementById("start").textContent="TEKRAR OYNA";
+ document.getElementById("shade").style.display="flex";
 }
 
 function draw(){
- ctx.clearRect(0,0,520,600);
-
- let sky=ctx.createLinearGradient(0,0,0,600);
- sky.addColorStop(0,'#8ee5ff');
- sky.addColorStop(1,'#d5f8ff');
- ctx.fillStyle=sky;ctx.fillRect(0,0,520,600);
-
- cloud(90,100);cloud(350,155);cloud(245,55);
-
- ctx.fillStyle='#55c878';
- ctx.fillRect(0,490,520,110);
- ctx.fillStyle='#319e59';
- ctx.fillRect(0,486,520,9);
-
- stars.forEach(s=>{
- ctx.save();ctx.translate(s.x,s.y);
- ctx.fillStyle='#ffca28';ctx.beginPath();
- for(let i=0;i<10;i++){
- let a=i*Math.PI/5-Math.PI/2;
- let r=i%2===0?13:6;
- ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
- }
- ctx.closePath();ctx.fill();ctx.restore();
- });
-
- obstacles.forEach(o=>{
- ctx.fillStyle='#ff806c';
- ctx.beginPath();
- ctx.roundRect(o.x,o.y,o.w,o.h,12);
- ctx.fill();
- ctx.fillStyle='#ffd0a8';
- ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+13,5,0,Math.PI*2);ctx.fill();
- });
-
- ctx.fillStyle='#0002';
- ctx.beginPath();ctx.ellipse(player.x,490,25,7,0,0,Math.PI*2);ctx.fill();
-
- let ball=ctx.createRadialGradient(
- player.x-8,player.y-9,2,player.x,player.y,player.r);
- ball.addColorStop(0,'#ffffff');
- ball.addColorStop(.3,'#66ddff');
- ball.addColorStop(1,'#0878cf');
- ctx.fillStyle=ball;
- ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
-
- ctx.fillStyle='#123';
- ctx.beginPath();ctx.arc(player.x+7,player.y-5,3,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#fff';
- ctx.beginPath();ctx.arc(player.x+8,player.y-6,1,0,Math.PI*2);ctx.fill();
+ background();
+ objects.forEach(drawObject);
+ drawPlayer();
 }
 
-function loop(time){
- if(!running)return;
- let dt=lastTime?Math.min((time-lastTime)/16.67,2):1;
- lastTime=time;
- frame+=dt;spawn+=dt;
-
- player.vy+=0.65*dt;
- player.y+=player.vy*dt;
- if(player.y>468){player.y=468;player.vy=0;}
-
- speed=3+Math.floor(score/100)*0.35;
-
- if(spawn>95){
- obstacles.push({x:540,y:438,w:30,h:52});
- spawn=0;
- if(Math.random()<.65){
- stars.push({x:580,y:390-Math.random()*90});
- }
- }
-
- obstacles.forEach(o=>o.x-=speed*dt);
- stars.forEach(s=>s.x-=speed*dt);
-
- obstacles=obstacles.filter(o=>o.x>-50);
- stars=stars.filter(s=>s.x>-30);
-
- obstacles.forEach(o=>{
- if(o.hit)return;
- if(player.x+player.r-5>o.x &&
- player.x-player.r+5<o.x+o.w &&
- player.y+player.r-5>o.y &&
- player.y-player.r+5<o.y+o.h){
- o.hit=true;lives--;
- livesText.textContent=lives;
- player.vy=-5;
- if(lives<=0)endGame();
- }
- });
-
- stars.forEach(s=>{
- if(s.taken)return;
- if(Math.hypot(player.x-s.x,player.y-s.y)<35){
- s.taken=true;score+=10;
- scoreText.textContent=score;
- }
- });
-
- score+=0.025*dt;
- scoreText.textContent=Math.floor(score);
-
- if(!running)return;
+function loop(t){
+ let dt=Math.min((t-last)/16.67,2)||1;last=t;
+ if(playing)for(let i=0;i<dt;i++)update();
  draw();
  requestAnimationFrame(loop);
 }
 
-function doJump(){
- if(!running)return;
- jump();
-}
-
-canvas.addEventListener('pointerdown',e=>{
- e.preventDefault();doJump();
-});
-document.getElementById('tap').addEventListener('click',doJump);
-go.addEventListener('click',start);
-
-reset();draw();
-})();
+reset();
+playing=false;
+document.getElementById("shade").style.display="flex";
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
